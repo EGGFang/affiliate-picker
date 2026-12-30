@@ -3,29 +3,61 @@
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
   "description": "__MSG_extDescription__",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "default_locale": "zh_TW",
   "minimum_chrome_version": "111",
   "homepage_url": "https://flozium.com/zh-tw/extensions/affiliate-picker",
-  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
-  "permissions": ["storage", "alarms"],
-  "background": { "service_worker": "background.js" },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAufRMRrnfqR6uNQco3NHxWeZlBsrJ6aCiGAGS74EeUtc+fqx6VVFTjYRJHLQVH8nviyFfvL8UmSLK+JmNzDgjwKwxUv0wB4fasvmg9kj7BuivGiBsV7Ob8b0FMOsp9x7g0mxbQ9whtnqE++wCtaE6dpWPceq3jnF3Et0hFdKlpV6lIdSSLQivcXZaKn/+7hr9Jw/BDMdTiIH8Lr1eV5oirNrxM7XddbLKWvArF2RKwiObX5kYNcc+dx7WRjn80T+mbj3AiWtjW3AJFR996Era6T8U+yAIf1AQMDLn82TjAD9tbA59R15N0pjyYVRTEKv2HSfaWwAQU07ePmDQ672ARQIDAQAB",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://affiliate.shopee.tw/offer/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_title": "__MSG_extName__",
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png" }
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
   },
   "content_scripts": [
     {
-      "matches": ["https://affiliate.shopee.tw/offer/product_offer*"],
-      "js": ["observe.js"],
+      "matches": [
+        "https://affiliate.shopee.tw/offer/product_offer*"
+      ],
+      "js": [
+        "observe.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://affiliate.shopee.tw/offer/product_offer*"],
-      "css": ["native.css"],
-      "js": ["csv.js", "library.js", "gallery.js", "panel.js"],
+      "matches": [
+        "https://affiliate.shopee.tw/offer/product_offer*"
+      ],
+      "css": [
+        "native.css"
+      ],
+      "js": [
+        "csv.js",
+        "library.js",
+        "gallery.js",
+        "panel.js"
+      ],
       "run_at": "document_start",
       "world": "ISOLATED"
     }

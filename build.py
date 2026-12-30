@@ -27,12 +27,16 @@ GECKO_ID = "affiliate-picker@flozium.com"
 def firefox_manifest(m):
     m = json.loads(json.dumps(m))
     m.pop("minimum_chrome_version", None)
+    m.pop("key", None)  # Chrome-only: fixes the extension ID for the updater helper
+    m["permissions"] = [p for p in m.get("permissions", []) if p != "nativeMessaging"]
     m["background"] = {"scripts": ["background.js"]}
     m["browser_specific_settings"] = {
         "gecko": {
             "id": GECKO_ID,
             "strict_min_version": "128.0",  # content scripts with world: MAIN
             "data_collection_permissions": {"required": ["none"]},
+            # Firefox installs updates listed here once packages are Mozilla-signed.
+            "update_url": "https://flozium.com/api/extensions/affiliate-picker/firefox-updates.json",
         }
     }
     return m

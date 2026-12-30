@@ -29,7 +29,17 @@
 
 ## 安裝
 
-到 [flozium.com](https://flozium.com/zh-tw/extensions/affiliate-picker) 選擇你的瀏覽器下載，或到 [Releases](../../releases) 下載：
+**Windows（Chrome、Edge、Brave）建議用一行指令安裝**，之後會自動更新。打開 PowerShell 貼上：
+
+```powershell
+irm https://flozium.com/install/affiliate-picker.ps1 | iex
+```
+
+它會把擴充功能放到 `%LOCALAPPDATA%\Flozium`、裝好自動更新小幫手、打開擴充功能頁並複製資料夾路徑。你只要打開「開發人員模式」、按「載入未封裝項目」、貼上路徑，這一次就好。不需要系統管理員權限；要移除的話執行 `irm https://flozium.com/install/uninstall.ps1 | iex`。
+
+自動更新怎麼運作：插件每隔幾小時問 flozium.com 有沒有新版，有的話交給小幫手。小幫手只從這個 repo 的 Releases 下載，驗證 RSA 簽章（公鑰在 [`signing/`](signing/)）、版本號更高、擴充功能 ID 相同後才替換檔案，插件再自己重新載入。
+
+也可以手動下載，到 flozium.com 或 [Releases](../../releases)：
 
 | 瀏覽器 | 檔案 | 安裝方式 |
 | --- | --- | --- |

@@ -28,6 +28,18 @@ jobs:
       - name: Build Chromium and Firefox packages
         run: python build.py
 
+      - name: Sign the Chromium package for the Flozium updater helper
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          f="dist/affiliate-picker-chromium-$VERSION.zip"
+          umask 077
+          printf '%s\n' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/key.pem" -out "$f.sig" "$f"
+          rm -f "$RUNNER_TEMP/key.pem"
+          # Fails the release if the secret doesn't match the public key the helper trusts.
+          openssl dgst -sha256 -verify signing/update-signing.pub.pem -signature "$f.sig" "$f"
+
       - name: Sign for Firefox (optional, needs AMO API keys)
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}

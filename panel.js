@@ -156,6 +156,7 @@
       .update{display:flex;align-items:center;gap:10px;margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);color:#1d4fd7;font-size:13px;font-weight:600;text-decoration:none}
       .update span{flex:1}.update b{padding:4px 10px;border-radius:7px;background:var(--accent);color:#fff;font-size:12px}
       .update:hover b{background:#1d4fd7}
+      .updated{margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:#ecfdf3;color:#15803d;font-size:13px;font-weight:600}
       #problem:not(:empty){margin:0 16px 10px;padding:9px 12px;border-radius:10px;background:#fef2f2;color:var(--bad);font-size:13px}
       .stats{display:grid;grid-template-columns:repeat(4,1fr);margin:0 16px;border:1px solid var(--line);border-radius:12px}
       .stats div{padding:8px 10px;min-width:0}.stats div+div{border-left:1px solid var(--line)}
@@ -239,6 +240,7 @@
         <button id="close" class="icon" aria-label="收合 (Esc)" title="收合 (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </header>
       <a id="update" class="update" hidden target="_blank" rel="noopener"><span id="updateText"></span><b>更新</b></a>
+      <p id="updated" class="updated" role="status" hidden></p>
       <div id="problem" role="alert"></div>
       <div id="stats" class="stats">
         <div><b id="stSel">0</b><span>已勾選 / 100</span></div>
@@ -329,6 +331,14 @@
       }
     };
     chrome.storage.local.get('floziumUpdate').then(r=>showUpdate(r.floziumUpdate)).catch(()=>{});
+    // Tell the user once that the helper updated the extension in the background.
+    chrome.storage.local.get('floziumAutoUpdated').then(({floziumAutoUpdated:u})=>{
+      if(!u||u.seen||u.to!==installed)return;
+      $('updated').textContent=(chrome.i18n.getMessage('updatedTo')||'已自動更新到 v$1').replace('$1',u.to);
+      $('updated').hidden=false;
+      chrome.storage.local.set({floziumAutoUpdated:{...u,seen:true}}).catch(()=>{});
+      setTimeout(()=>{$('updated').hidden=true;},8000);
+    }).catch(()=>{});
     chrome.storage.onChanged.addListener((c,area)=>{if(area==='local'&&c.floziumUpdate)showUpdate(c.floziumUpdate.newValue);});
     for(const b of root.querySelectorAll('[data-tab]'))b.onclick=()=>show(b.dataset.tab);
     $('reset').onclick=()=>{filterDirty=false;$('ruleError').textContent='';db.filters({});readCards();};

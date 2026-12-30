@@ -35,6 +35,21 @@ function show({ floziumUpdate: u, floziumLastCheck: last }) {
 }
 
 chrome.storage.local.get(['floziumUpdate', 'floziumLastCheck']).then(show);
+
+// Is the Windows updater helper installed? (Firefox has no helper.)
+if (chrome.runtime.sendNativeMessage) {
+  chrome.runtime.sendMessage({ type: 'helper-status' }).then(s => {
+    const el = $('auto'); el.hidden = false; el.textContent = '';
+    if (s && s.ok) {
+      const b = document.createElement('b'); b.textContent = t('autoOn'); el.append(b);
+    } else {
+      el.append(t('autoOff') + ' ');
+      const a = document.createElement('a');
+      a.href = 'https://flozium.com/' + lang + '/install#auto'; a.target = '_blank'; a.textContent = t('autoSetup');
+      el.append(a);
+    }
+  }).catch(() => {});
+}
 $('check').addEventListener('click', async () => {
   const btn = $('check');
   btn.disabled = true; btn.textContent = t('checking');
