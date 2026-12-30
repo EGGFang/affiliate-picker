@@ -99,9 +99,10 @@ async function helperStatus() {
 chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create(ALARM, { delayInMinutes: 1, periodInMinutes: 360 });
   chrome.storage.local.remove('floziumPendingReload');
+  helperStatus(); // lets the helper note that the extension is really loaded
   check();
 });
-chrome.runtime.onStartup.addListener(() => { chrome.storage.local.remove('floziumPendingReload'); check(); });
+chrome.runtime.onStartup.addListener(() => { chrome.storage.local.remove('floziumPendingReload'); helperStatus(); check(); });
 chrome.alarms.onAlarm.addListener(a => { if (a.name === ALARM) check(); });
 async function maybeReload() {
   const { floziumPendingReload } = await chrome.storage.local.get('floziumPendingReload');
