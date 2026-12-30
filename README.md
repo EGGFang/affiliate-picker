@@ -1,6 +1,6 @@
 <p align="center"><img src="icons/icon-128.png" width="88" alt=""></p>
 <h1 align="center">分潤選品助手 · Affiliate Picker</h1>
-<p align="center">適用於蝦皮台灣分潤計畫的瀏覽器擴充功能：篩選商品、勾選暫存、批次配對推廣連結、匯出 CSV。</p>
+<p align="center">在蝦皮分潤後台篩商品、存清單，最後匯出成 CSV。</p>
 <p align="center">
   <a href="https://flozium.com/zh-tw/extensions/affiliate-picker"><b>下載與安裝教學</b></a> ·
   <a href="https://flozium.com/en/extensions/affiliate-picker">English</a> ·
@@ -9,20 +9,23 @@
 
 <p align="center"><img src="docs/shot-1-filter.png" alt="商品篩選面板" width="860"></p>
 
-## 功能
+## 能做什麼
 
-- **自動載入所有分頁**：替你按蝦皮原本的「下一頁」，把所有結果接成一個清單並去除重複
-- **篩選**：價格、分潤率、分潤額、累計已售、月銷數量，不符合的自動隱藏
-- **勾選即暫存**：直接勾選蝦皮原本的核取方塊，商品存在你的瀏覽器
-- **配對推廣連結**：Sub_id 1–5 自動帶入官方批量視窗，跨批次比對官方 CSV
-- **匯出 CSV**：蝦皮官方版（9 欄）或明細版（12 欄），UTF-8
-- **新版通知**：有新版本時提示，點了才更新
+打開蝦皮分潤後台的「商品推廣」頁，左邊會多一個面板：
+
+- 搜尋結果會自己往下翻頁，最後全部接在同一頁
+- 可以用價格、分潤率、分潤額、已售數量、月銷量過濾
+- 勾蝦皮原本的方塊就會記下來，換關鍵字也還在
+- 批量取得連結後，短連結會自動對回每個商品
+- Sub_id 先填好，開官方批量視窗時會自動帶進去
+- 匯出蝦皮官方格式（9 欄）或明細版（12 欄）
+- 出新版時會跳提醒，要你自己點才會更新
 
 | 暫存清單 | 匯出 CSV | 新版提示 |
 | --- | --- | --- |
 | ![](docs/shot-2-list.png) | ![](docs/shot-3-export.png) | ![](docs/shot-4-update.png) |
 
-📺 [1 分鐘教學影片](https://flozium.com/zh-tw/extensions/affiliate-picker#video)
+[看 1 分鐘的操作示範](https://flozium.com/zh-tw/extensions/affiliate-picker#video)
 
 ## 安裝
 
@@ -35,12 +38,11 @@
 
 完整圖文教學：<https://flozium.com/zh-tw/install>
 
-## 隱私
+## 資料存在哪
 
-- 不需要帳號，沒有分析或追蹤程式
-- 暫存商品、篩選條件、配對連結只存在瀏覽器的 `chrome.storage.local`
-- 唯一的對外連線是每天幾次向 `flozium.com/api/extensions/affiliate-picker/latest.json` 查詢最新版本號
-- 權限：`storage`、`alarms`，且只在 `affiliate.shopee.tw/offer/product_offer` 執行
+清單、篩選條件和對好的連結都存在瀏覽器的 `chrome.storage.local`，不用註冊帳號，也沒有任何追蹤程式。唯一會連出去的，是每隔幾小時向 `flozium.com/api/extensions/affiliate-picker/latest.json` 問一下最新版本號。
+
+需要的權限只有 `storage`、`alarms`，而且只在 `affiliate.shopee.tw/offer/product_offer` 這一頁執行。
 
 ## 開發
 
@@ -62,7 +64,7 @@ Firefox 版由 `build.py` 改寫 manifest（以 `background.scripts` 取代 serv
 
 ## 免責聲明
 
-本工具為第三方開發，與蝦皮購物（Shopee）無任何關聯，亦未獲其授權或贊助。顯示與匯出的數值僅供參考，一切以蝦皮官方資料為準。詳見 [flozium.com/zh-tw/disclaimer](https://flozium.com/zh-tw/disclaimer)。
+這是我們自己做的工具，跟蝦皮官方沒有關係。畫面上和匯出的數字只是參考，實際以蝦皮後台為準。詳見 [flozium.com/zh-tw/disclaimer](https://flozium.com/zh-tw/disclaimer)。
 
 ## 授權
 
