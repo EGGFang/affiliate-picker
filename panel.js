@@ -504,7 +504,35 @@
       chrome.storage.local.set({floziumAutoUpdated:{...u,seen:true}}).catch(()=>{});
       setTimeout(()=>{$('updated').hidden=true;},8000);
     }).catch(()=>{});
-    chrome.storage.onChanged.addListener((c,area)=>{if(area==='local'&&c.floziumUpdate)showUpdate(c.floziumUpdate.newValue);});
+    // A new version was downloaded but is waiting because this tab is open.
+    const showPending=on=>{
+      if(!on)return;
+      $('update').hidden=false;$('pillDot').hidden=false;$('update').removeAttribute('href');
+      $('updateText').textContent='新版本已經下載好了';$('update').querySelector('b').textContent='立即套用';
+      $('update').onclick=e=>{
+        e.preventDefault();applying=true;
+        $('updateText').textContent='正在套用新版本…';
+        chrome.runtime.sendMessage({type:'apply-update'}).catch(()=>{});
+      };
+    };
+    chrome.storage.local.get('floziumPendingReload').then(r=>showPending(r.floziumPendingReload)).catch(()=>{});
+    chrome.storage.onChanged.addListener((c,area)=>{
+      if(area!=='local')return;
+      if(c.floziumUpdate)showUpdate(c.floziumUpdate.newValue);
+      if(c.floziumPendingReload)showPending(c.floziumPendingReload.newValue);
+    });
+    // After the extension reloads, this panel keeps showing on the page but no
+    // longer runs. Say so, instead of showing stale information.
+    let applying=false;
+    const alive=()=>{try{return !!chrome.runtime?.id;}catch{return false;}};
+    const watch=setInterval(()=>{
+      if(alive())return;
+      clearInterval(watch);
+      if(applying){location.reload();return;}
+      $('update').hidden=false;$('pillDot').hidden=false;$('update').removeAttribute('href');
+      $('updateText').textContent='插件已更新，重新整理頁面就能使用新版';$('update').querySelector('b').textContent='重新整理';
+      $('update').onclick=e=>{e.preventDefault();location.reload();};
+    },applying?300:1000);
     for(const b of root.querySelectorAll('[data-tab]'))b.onclick=()=>show(b.dataset.tab);
     $('reset').onclick=()=>{filterDirty=false;$('ruleError').textContent='';db.filters({});readCards();};
     $('saveRule').onclick=applyRules;

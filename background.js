@@ -83,6 +83,22 @@ async function check() {
   }
 }
 
+// A stored notice for a version we already run is stale (e.g. updated by the helper).
+async function clearStaleNotice() {
+  const { [KEY]: u } = await chrome.storage.local.get(KEY);
+  if (u && !newer(u.version, chrome.runtime.getManifest().version)) {
+    await chrome.storage.local.remove(KEY);
+    await setBadge(false);
+  }
+}
+
+// "Apply now" from the panel: reload into the new files right away. The panel
+// that asked refreshes its own page once it sees the reload; saved items live in
+// storage, so nothing is lost.
+function applyNow() {
+  chrome.runtime.reload();
+}
+
 async function helperStatus() {
   try {
     const r = await helper({ cmd: 'ping' });
@@ -96,13 +112,19 @@ async function helperStatus() {
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
   chrome.alarms.create(ALARM, { delayInMinutes: 1, periodInMinutes: 360 });
-  chrome.storage.local.remove('floziumPendingReload');
+  await chrome.storage.local.remove('floziumPendingReload');
+  await clearStaleNotice();
   helperStatus(); // lets the helper note that the extension is really loaded
   check();
 });
-chrome.runtime.onStartup.addListener(() => { chrome.storage.local.remove('floziumPendingReload'); helperStatus(); check(); });
+chrome.runtime.onStartup.addListener(async () => {
+  await chrome.storage.local.remove('floziumPendingReload');
+  await clearStaleNotice();
+  helperStatus();
+  check();
+});
 chrome.alarms.onAlarm.addListener(a => { if (a.name === ALARM) check(); });
 async function maybeReload() {
   const { floziumPendingReload } = await chrome.storage.local.get('floziumPendingReload');
@@ -113,4 +135,5 @@ chrome.tabs.onUpdated.addListener((_id, info) => { if (info.url) maybeReload(); 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg && msg.type === 'check-update') { check().then(reply); return true; }
   if (msg && msg.type === 'helper-status') { helperStatus().then(reply); return true; }
+  if (msg && msg.type === 'apply-update') { applyNow(); }
 });
