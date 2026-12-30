@@ -1,0 +1,20 @@
+{
+  "extName": { "message": "分潤選品助手" },
+  "extShortName": { "message": "選品助手" },
+  "extDescription": { "message": "適用於蝦皮台灣分潤計畫：篩選商品、勾選暫存、批次配對推廣連結並匯出 CSV。資料只存在你的瀏覽器。" },
+  "updateTitle": { "message": "有新版本" },
+  "updateButton": { "message": "前往更新" },
+  "openPage": { "message": "開啟商品推廣頁" },
+  "openHint": { "message": "在商品推廣頁左下角點「選品助手」開啟面板。" },
+  "checkNow": { "message": "檢查更新" },
+  "checking": { "message": "檢查中…" },
+  "checkFailed": { "message": "無法連線檢查更新" },
+  "updateReady": { "message": "有新版本可以更新" },
+  "upToDate": { "message": "已是最新版本" },
+  "justNow": { "message": "剛剛檢查" },
+  "minutesAgo": { "message": "$1 分鐘前檢查" },
+  "hoursAgo": { "message": "$1 小時前檢查" },
+  "guide": { "message": "使用教學" },
+  "source": { "message": "原始碼" },
+  "report": { "message": "回報問題" }
+}

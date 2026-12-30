@@ -1,0 +1,20 @@
+{
+  "extName": { "message": "Affiliate Picker" },
+  "extShortName": { "message": "Affiliate Picker" },
+  "extDescription": { "message": "For the Shopee Taiwan affiliate program: filter products, save picks, match promo links in batches and export CSV. Data stays in your browser." },
+  "updateTitle": { "message": "Update available" },
+  "updateButton": { "message": "Update" },
+  "openPage": { "message": "Open the product offer page" },
+  "openHint": { "message": "On the product offer page, click “選品助手” at the bottom left." },
+  "checkNow": { "message": "Check now" },
+  "checking": { "message": "Checking…" },
+  "checkFailed": { "message": "Couldn't check for updates" },
+  "updateReady": { "message": "An update is ready" },
+  "upToDate": { "message": "Up to date" },
+  "justNow": { "message": "checked just now" },
+  "minutesAgo": { "message": "checked $1 min ago" },
+  "hoursAgo": { "message": "checked $1 h ago" },
+  "guide": { "message": "Guide" },
+  "source": { "message": "Source" },
+  "report": { "message": "Report a problem" }
+}

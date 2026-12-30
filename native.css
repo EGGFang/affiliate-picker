@@ -1,0 +1,42 @@
+/* Only the native product list is quiet. Other spinners, dialogs, errors and
+   verification prompts must remain visible. Keep the actual pager in the DOM. */
+html:not([data-sp-manual]) .product-offer-list-wrap .offer-list-page,
+html:not([data-sp-manual]) .product-offer-list-wrap .PaginationNoTotal__wrap {
+  display: none !important;
+}
+html:not([data-sp-manual]) .product-offer-list-wrap > .ant-spin-nested-loading > .ant-spin,
+html:not([data-sp-manual]) .product-offer-list-wrap > .ant-spin-nested-loading > div:not(.ant-spin-container) > .ant-spin {
+  display: none !important;
+  pointer-events: none !important;
+}
+html:not([data-sp-manual]) .product-offer-list-wrap > .ant-spin-nested-loading > .ant-spin-container {
+  transition: none !important;
+}
+html:not([data-sp-manual]) .product-offer-list-wrap > .ant-spin-nested-loading > .ant-spin-container.ant-spin-blur {
+  opacity: 1 !important;
+  filter: none !important;
+  pointer-events: auto !important;
+  user-select: auto !important;
+}
+html:not([data-sp-manual]) .product-offer-list-wrap > .ant-spin-nested-loading > .ant-spin-container::after {
+  display: none !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+#sp-native-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 0 28px;
+  color: #667273;
+  font: 14px/1.6 "Microsoft JhengHei", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+#sp-native-progress[hidden] { display: none !important; }
+#sp-native-progress::before, #sp-native-progress::after {
+  content: "";
+  width: 28px;
+  border-top: 1px solid #d9dede;
+}

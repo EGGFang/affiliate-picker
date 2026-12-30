@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="head">
+    <img src="icons/icon-48.png" alt="" width="36" height="36" />
+    <div>
+      <h1 data-i18n="extName">分潤選品助手</h1>
+      <p id="version" class="muted"></p>
+    </div>
+  </header>
+
+  <a id="update" class="update" hidden target="_blank" rel="noopener">
+    <span><strong data-i18n="updateTitle">有新版本</strong><small id="updateText"></small></span>
+    <b data-i18n="updateButton">前往更新</b>
+  </a>
+
+  <a id="open" class="btn primary" href="https://affiliate.shopee.tw/offer/product_offer" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+    <span data-i18n="openPage">開啟商品推廣頁</span>
+  </a>
+  <p class="hint" data-i18n="openHint">在商品推廣頁左下角點「選品助手」開啟面板。</p>
+
+  <div class="status">
+    <span id="status" class="muted"></span>
+    <button id="check" type="button" data-i18n="checkNow">檢查更新</button>
+  </div>
+
+  <nav class="links">
+    <a id="guide" target="_blank" rel="noopener" data-i18n="guide">使用教學</a>
+    <a id="source" href="https://github.com/EGGFang/affiliate-picker" target="_blank" rel="noopener" data-i18n="source">原始碼</a>
+    <a id="issue" href="https://github.com/EGGFang/affiliate-picker/issues" target="_blank" rel="noopener" data-i18n="report">回報問題</a>
+  </nav>
+  <script src="popup.js"></script>
+</body>
+</html>

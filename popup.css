@@ -1,0 +1,31 @@
+:root { --text: #0f1115; --text2: #4d5461; --text3: #858b96; --line: #e6e8ec; --soft: #f1f2f5; --accent: #2563eb; --accent-soft: #eef3fe; }
+* { box-sizing: border-box; }
+body {
+  width: 320px; margin: 0; padding: 16px; color: var(--text); background: #fff;
+  font: 14px/1.55 Inter, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; letter-spacing: .01em;
+}
+h1 { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.3; }
+p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+.muted { color: var(--text3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.head img { border-radius: 10px; }
+.update { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: #1d4fd7; }
+.update span { flex: 1; min-width: 0; }
+.update strong { display: block; font-size: 13px; }
+.update small { display: block; font-size: 12px; opacity: .8; }
+.update b { padding: 5px 10px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 12px; white-space: nowrap; }
+.update:hover b { background: #1d4fd7; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; border-radius: 11px; font-weight: 600; font-size: 14px; }
+.btn.primary { background: var(--text); color: #fff; }
+.btn.primary:hover { background: #2a2e36; }
+.btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hint { margin-top: 8px; font-size: 12.5px; color: var(--text2); text-align: center; }
+.status { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; }
+.status button { height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: var(--text2); cursor: pointer; }
+.status button:hover { background: var(--soft); color: var(--text); }
+.status button:disabled { opacity: .6; cursor: default; }
+.links { display: flex; justify-content: center; gap: 18px; margin-top: 14px; font-size: 12.5px; color: var(--text2); }
+.links a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
