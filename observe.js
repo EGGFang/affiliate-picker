@@ -33,6 +33,7 @@
     const data=body?.data;
     if(meta.batch){
       if(typeof data?.result==='string')notify({type:'csv',url:data.result});
+      else notify({type:'batch-error',code:body?.code,msg:String(body?.msg||body?.message||body?.error_msg||'').slice(0,200)});
       return;
     }
     if(meta.seq!==latest)return;
@@ -48,7 +49,7 @@
       if(!/^\d+$/.test(id)||items.has(id))continue;
       items.set(id,x);
       const i=x.batch_item_for_item_card_full||{};
-      rows.push({id,name:i.name,shop:i.shop_name,image:i.image,price:i.price??i.price_min,
+      rows.push({id,shopid:String(i.shopid??i.shop_id??x.shop_id??''),name:i.name,shop:i.shop_name,image:i.image,price:i.price??i.price_min,
         sold:i.sold,total:i.historical_sold,product:x.product_link,rate:x.default_commission_rate});
     }
     nextOffset=offset+limit;
@@ -58,9 +59,91 @@
     // Leave offset, page size, total, trace and all native card fields intact.
     if(meta.merge)return {...body,data:{...data,list:Array.from(items.values())}};
   }
+  // ---- Batch links beyond Shopee's 100-per-batch limit ----
+  // When a batch is requested through Shopee's own UI, remember how that request
+  // looked (address, headers except cookies, body shape). The panel can then ask
+  // for more batches in exactly the same form. Kept in this page's memory only.
+  let template=null,replaying=false;
+  const plainHeaders=h=>{
+    const o={};
+    if(!h)return o;
+    if(typeof h.forEach==='function'&&!Array.isArray(h))h.forEach((v,k)=>{o[k]=v;});
+    else if(Array.isArray(h))h.forEach(([k,v])=>{o[k]=v;});
+    else Object.assign(o,h);
+    for(const k of Object.keys(o))if(/^(cookie|content-length|host)$/i.test(k))delete o[k];
+    return o;
+  };
+  function learn(url,method,headers,body){
+    if(replaying||typeof body!=='string'||body.length>200000)return;
+    let parsed;try{parsed=JSON.parse(body);}catch{return;}
+    template={url:new URL(url,location.href).href,method:String(method||'POST').toUpperCase(),headers:plainHeaders(headers),body};
+    notify({type:'batch-template',keys:Object.keys(parsed||{}).slice(0,20)});
+  }
+  const ITEM=/item_?id|itemid/i,SHOP=/shop_?id|shopid/i;
+  // Put the wanted products into the remembered body. Finds the list of product
+  // ids (plain ids, or objects with an item id) and rebuilds it for these items.
+  function fillIds(obj,items){
+    let best=null;
+    const consider=c=>{const score=(ITEM.test(String(c.key))?1000:0)+c.list.length;if(!best||score>best.score)best={...c,score};};
+    (function walk(o,parent,key){
+      if(Array.isArray(o)){
+        if(o.length&&o.every(v=>(typeof v==='number'||typeof v==='string')&&/^\d+$/.test(String(v))))consider({parent,key,list:o,kind:'id'});
+        else if(o.length&&o.every(v=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).some(k=>ITEM.test(k))))consider({parent,key,list:o,kind:'obj'});
+        o.forEach((v,i)=>walk(v,o,i));return;
+      }
+      if(o&&typeof o==='object')for(const k of Object.keys(o))walk(o[k],o,k);
+    })(obj,null,null);
+    if(!best||best.parent==null)return false;
+    const same=(sample,v)=>typeof sample==='number'?Number(v):String(v);
+    const sample=best.list[0];
+    best.parent[best.key]=items.map(it=>{
+      if(best.kind==='id')return same(sample,it.id);
+      const o=JSON.parse(JSON.stringify(sample));
+      for(const k of Object.keys(o)){
+        if(ITEM.test(k))o[k]=same(sample[k],it.id);
+        else if(SHOP.test(k)&&it.shopid)o[k]=same(sample[k],it.shopid);
+      }
+      return o;
+    });
+    return true;
+  }
+  function fillSubs(obj,sub){
+    (function walk(o){
+      if(!o||typeof o!=='object')return;
+      for(const k of Object.keys(o)){
+        const v=o[k];
+        if(/sub/i.test(k)&&Array.isArray(v)&&v.every(x=>typeof x==='string'))o[k]=sub.slice(0,v.length||5);
+        else if(/^sub_?id_?([1-5])$/i.test(k)&&typeof v==='string')o[k]=sub[Number(k.match(/([1-5])$/)[1])-1]||'';
+        else walk(v);
+      }
+    })(obj);
+  }
+  document.addEventListener('sp-batch-replay',async e=>{
+    let msg;try{msg=JSON.parse(e.detail);}catch{return;}
+    const reply=r=>notify({type:'batch-replay',seq:msg.seq,...r});
+    if(!template)return reply({error:'no-template'});
+    let body;try{body=JSON.parse(template.body);}catch{return reply({error:'bad-template'});}
+    if(!Array.isArray(msg.items)||!msg.items.length||msg.items.length>100)return reply({error:'bad-items'});
+    if(!fillIds(body,msg.items))return reply({error:'unknown-shape',keys:Object.keys(body||{}).slice(0,20)});
+    if(Array.isArray(msg.sub))fillSubs(body,msg.sub);
+    replaying=true;
+    try{
+      const res=await window.fetch(template.url,{method:template.method,headers:template.headers,body:JSON.stringify(body),credentials:'include'});
+      let j=null;try{j=await res.clone().json();}catch{}
+      const ok=res.ok&&(!j||j.code==null||Number(j.code)===0);
+      reply({ok,status:res.status,code:j&&j.code,msg:j&&(j.msg||j.message||j.error_msg)});
+    }catch(err){reply({error:String(err&&err.message||err)});}
+    finally{replaying=false;}
+  });
+
   const originalFetch=window.fetch;
   if(originalFetch)window.fetch=function(input,...rest){
     const meta=describe(input?.url||input);
+    if(meta&&meta.batch){
+      const init=rest[0]||{};
+      if(typeof init.body==='string')learn(input?.url||input,init.method,init.headers,init.body);
+      else if(input instanceof Request)input.clone().text().then(b=>learn(input.url,input.method,input.headers,b)).catch(()=>{});
+    }
     const promise=Reflect.apply(originalFetch,this,[input,...rest]);
     if(!meta)return promise;
     return promise.then(async response=>{
@@ -77,8 +160,10 @@
       return response;
     });
   };
-  const proto=XMLHttpRequest.prototype,open=proto.open;
-  const active=new WeakMap();
+  const proto=XMLHttpRequest.prototype,open=proto.open,send=proto.send,setHeader=proto.setRequestHeader;
+  const active=new WeakMap(),pendingBatch=new WeakMap();
+  proto.setRequestHeader=function(k,v){const b=pendingBatch.get(this);if(b)b.headers[k]=v;return Reflect.apply(setHeader,this,[k,v]);};
+  proto.send=function(body){const b=pendingBatch.get(this);if(b){pendingBatch.delete(this);learn(b.url,b.method,b.headers,body);}return Reflect.apply(send,this,[body]);};
   proto.open=function(...args){
     const old=active.get(this);
     if(old){
@@ -87,8 +172,10 @@
       if(old.override){delete this.response;delete this.responseText;}
       active.delete(this);
     }
+    pendingBatch.delete(this);
     const ret=Reflect.apply(open,this,args),meta=describe(args[1]);
     if(!meta)return ret;
+    if(meta.batch)pendingBatch.set(this,{url:args[1],method:args[0],headers:{}});
     const entry={override:false,handled:false};
     entry.done=()=>{
       if(entry.handled||(this.readyState!=null&&this.readyState!==4))return;

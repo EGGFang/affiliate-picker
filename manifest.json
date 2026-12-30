@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
   "description": "__MSG_extDescription__",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "default_locale": "zh_TW",
   "minimum_chrome_version": "111",
   "homepage_url": "https://flozium.com/zh-tw/extensions/affiliate-picker",

@@ -8,6 +8,11 @@
   let draft=null,lastSelection='',busy=false,message='',fetched=0,lastUrl='',timer;
   let cardsNow=[],matches=0,ready=false,rules={},storageStatus='',storageError='',version=0,prior='',page=0;
   let filterDirty=false,pages,lastList;
+  // Batch-link automation and housekeeping.
+  let template=null,linking=null,loadsDone=0,lastLoadOk=false,batchErrors=0,replaySeq=0,lastExport=0,clearArmed=0,toastTimer;
+  const replayWaiters=new Map(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const diag={batches:[],errors:[]};
+  const note=(what,detail)=>{diag.errors.push({at:new Date().toISOString(),what,detail:String(detail??'').slice(0,200)});if(diag.errors.length>30)diag.errors.shift();};
   const db=L.create(state=>{
     ready=state.ready;rules=state.rules;storageError=state.error;
     storageStatus=state.writing?'儲存中…':ready?'已存本機':'讀取中…';
@@ -75,7 +80,7 @@
   }
   function snapshot(){
     readCards();draft=new Map([...saved,...cache,...marked]);
-    ++fetched; busy=false;lastUrl='';message='';opened=false;render(true);prefill();
+    ++fetched; busy=false;lastUrl='';message='';opened=!!linking;render(true);prefill();
   }
   document.addEventListener('click',event=>{
     if(!onList() || !event.target.closest)return;
@@ -103,10 +108,20 @@
         schedule();
       }
       if(data.type==='list'||data.type==='list-error')pages?.accept(data);
-      if(data.type==='csv' && C.validURL(data.url) && data.url!==lastUrl && draft){
-        lastUrl=data.url;
+      if(data.type==='batch-template'){template={keys:data.keys,at:Date.now()};render(true);}
+      if(data.type==='batch-replay'){const w=replayWaiters.get(data.seq);if(w)w(data);}
+      if(data.type==='batch-error'){
+        batchErrors++;note('batch-error',(data.code??'')+' '+(data.msg||''));
+        message='蝦皮這次沒有產生連結'+(data.msg?'：'+data.msg:'')+'。';render(true);
+      }
+      const csvURL=data.type==='csv'?C.resolveURL(data.url):null;
+      if(data.type==='csv' && !csvURL){
+        note('csv-url',data.url);message='無法辨識蝦皮回傳的檔案位址，請改用「匯入官方 CSV」。';render(true);
+      }
+      if(csvURL && csvURL!==lastUrl && draft){
+        lastUrl=csvURL;
         load(async()=>{
-          const res=await fetch(data.url,{credentials:'same-origin',redirect:'error',mode:'same-origin',signal:AbortSignal.timeout(18000)});
+          const res=await fetch(csvURL,{credentials:'same-origin',redirect:'error',mode:'same-origin',signal:AbortSignal.timeout(18000)});
           if(!res.ok || Number(res.headers.get('content-length'))>5000000)throw Error('無法讀取官方檔案。');
           return res.text();
         },draft);
@@ -115,18 +130,154 @@
   });
   async function load(read,records){
     const seq=++fetched;busy=true;message='正在比對官方 CSV…';render(true);
+    let ok=false;
     try{
       const source=await read();
       if(seq!==fetched)return;
       if(source.length>5000000)throw Error('檔案過大。');
       const items=C.official(source);
-      db.add(C.join(items,records));message='';
+      db.add(C.join(items,records));message='';ok=true;
+      if(linking)linking.returned=items.length;
     }catch(e){
       if(seq!==fetched)return;
+      note('csv-read',e.message);
       message=(e instanceof TypeError||e.name==='TimeoutError'?'未能自動讀取。':e.message)+' 請匯入官方 CSV。';
     }finally{
-      if(seq===fetched){busy=false;opened=true;section='export';render(true);}
+      if(seq===fetched){busy=false;opened=true;section='export';loadsDone++;lastLoadOk=ok;render(true);}
     }
+  }
+
+  // ---- Promo links for everything saved, past Shopee's 100-per-batch limit ----
+  async function waitUntil(fn,ms,step=200){
+    const end=Date.now()+ms;
+    while(Date.now()<end){const v=fn();if(v)return v;await sleep(step);}
+    return null;
+  }
+  // Resolves true once a CSV load that started after `since` finished OK.
+  async function waitLoad(since,errorsBefore,ms){
+    const hit=await waitUntil(()=>loadsDone>since||batchErrors>errorsBefore||(linking&&linking.stop),ms);
+    return !!hit&&loadsDone>since&&lastLoadOk;
+  }
+  // Ask the page script to send another batch in the form Shopee's own UI used.
+  function replay(items){
+    return new Promise(resolve=>{
+      const seq=++replaySeq,since=loadsDone,errs=batchErrors;
+      draft=new Map([...saved,...cache]);lastUrl='';
+      const timer=setTimeout(()=>{replayWaiters.delete(seq);note('replay','timeout');resolve(false);},60000);
+      replayWaiters.set(seq,async r=>{
+        replayWaiters.delete(seq);
+        if(!r.ok){
+          clearTimeout(timer);
+          note('replay',r.error||('HTTP '+r.status+' '+(r.code??'')+' '+(r.msg||'')));
+          if(r.error==='unknown-shape'){template=null;}
+          resolve(false);return;
+        }
+        const ok=await waitLoad(since,errs,45000);clearTimeout(timer);resolve(ok);
+      });
+      document.dispatchEvent(new CustomEvent('sp-batch-replay',{detail:JSON.stringify({seq,items:items.map(r=>({id:r.id,shopid:r.shopid||''})),sub:validSubs()?subValues():null})}));
+    });
+  }
+  // Fallback for products shown in the current list: tick them, open Shopee's
+  // batch window and press its button, the same as doing it by hand.
+  async function pageBatch(items){
+    const want=new Set(items.map(r=>r.id));
+    for(const c of cardsNow){
+      if(!c.box)continue;
+      const should=want.has(c.record.id);
+      if(c.box.checked!==should){c.box.click();await sleep(15);}
+    }
+    await sleep(500);readCards();
+    const btn=[...document.querySelectorAll('#batch-bar button')].find(b=>b.textContent.includes('批量取得連結'));
+    if(!btn||btn.disabled){linking.note='找不到蝦皮的「批量取得連結」按鈕。';return false;}
+    const since=loadsDone,errs=batchErrors;
+    btn.click();
+    const dialog=await waitUntil(()=>[...document.querySelectorAll('[role="dialog"],.ant-modal-content')].find(e=>e.getClientRects().length&&/取得連結|sub[_ ]?id/i.test(e.textContent)),10000);
+    if(!dialog){linking.note='蝦皮的批量視窗沒有出現。';return false;}
+    await sleep(900); // let the Sub_id prefill finish
+    const ok=[...dialog.querySelectorAll('button')].find(b=>/取得連結|確定|確認/.test(b.textContent)&&!/取消/.test(b.textContent));
+    if(!ok){linking.note='找不到批量視窗裡的「取得連結」按鈕，請手動按一下。';return false;}
+    ok.click();
+    const done=await waitLoad(since,errs,45000);
+    // Close a result window if the site leaves one open.
+    const open=[...document.querySelectorAll('.ant-modal-wrap,[role="dialog"]')].find(e=>e.getClientRects().length);
+    open?.querySelector('.ant-modal-close,[aria-label="Close"],[aria-label="關閉"]')?.click();
+    return done;
+  }
+  async function getAllLinks(){
+    if(linking){linking.stop=true;render(true);return;}
+    if(!validSubs()){opened=true;section='export';$('subBox').open=true;subHint='Sub_id 僅限英文字母和數字。';render(true);return;}
+    linking={stop:false,done:0,total:0,batch:0,note:''};
+    const skipped=new Set();
+    message='';render(true);
+    try{
+      while(!linking.stop){
+        const missing=exportRows().filter(r=>!r.short&&!skipped.has(r.id));
+        linking.total=linking.done+missing.length;render(true);
+        if(!missing.length)break;
+        const chunk=missing.slice(0,100);linking.batch++;linking.returned=null;
+        let ok=false,mode='';
+        if(template){mode='replay';ok=await replay(chunk);}
+        if(!ok&&!linking.stop){
+          const shown=new Set(cardsNow.map(c=>c.record.id)),inList=chunk.filter(r=>shown.has(r.id));
+          if(inList.length){mode='page';ok=await pageBatch(inList);}
+          else if(!template){linking.note='這些商品不在目前的清單裡。請先在蝦皮搜尋到它們並顯示出來，外掛就能接著自動完成；之後的批次不用再顯示。';break;}
+        }
+        const got=chunk.filter(r=>saved.get(r.id)?.short).length;
+        linking.done+=got;
+        diag.batches.push({at:new Date().toISOString(),mode,size:chunk.length,returned:linking.returned,linked:got});
+        if(diag.batches.length>30)diag.batches.shift();
+        if(!got){
+          if(linking.stop)break;
+          // Don't loop forever on products Shopee won't link.
+          chunk.forEach(r=>skipped.add(r.id));
+          linking.note=linking.note||'有 '+chunk.length+' 件蝦皮沒有回傳連結，已先跳過。';
+        }else if(got<chunk.length){
+          chunk.filter(r=>!saved.get(r.id)?.short).forEach(r=>skipped.add(r.id));
+          linking.note=(chunk.length-got)+' 件蝦皮沒有回傳連結（可能已下架或不在分潤計畫），已先跳過。';
+        }
+        render(true);
+        if(!exportRows().some(r=>!r.short&&!skipped.has(r.id)))break;
+        await sleep(1200);
+      }
+    }finally{
+      const left=exportRows().filter(r=>!r.short).length,n=linking.note,stopped=linking.stop,done=linking.done;
+      linking=null;
+      message=stopped?'已停止，完成 '+done+' 件。':left?(n||('還有 '+left+' 件沒有推廣連結。')):'全部都有推廣連結了。';
+      render(true);
+    }
+  }
+  function toast(text){
+    const el=$('note');el.textContent=text;el.hidden=false;
+    clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true;},2600);
+  }
+  function addAll(){
+    const rows=cardsNow.filter(c=>c.hit).map(c=>c.record);
+    if(!rows.length)return;
+    const before=saved.size;db.add(rows);
+    toast('已加入 '+(saved.size-before)+' 件新商品，暫存共 '+saved.size+' 件');
+  }
+  const unexported=()=>exportRows().some(r=>(r.added||0)>lastExport);
+  function clearSaved(){
+    if(!saved.size)return;
+    if(clearArmed>Date.now()){
+      clearArmed=0;const n=saved.size;db.remove([...saved.keys()]);page=0;message='';
+      toast('已清空 '+n+' 件暫存');render(true);return;
+    }
+    clearArmed=Date.now()+5000;render(true);
+    setTimeout(()=>render(true),5100);
+  }
+  async function copyDiag(){
+    const data=exportRows();
+    const info={version:chrome.runtime.getManifest().version,at:new Date().toISOString(),
+      browser:(navigator.userAgent.match(/(Edg|Firefox|Chrome)\/[\d.]+/)||[''])[0],
+      saved:data.length,linked:data.filter(r=>r.short).length,noShopId:data.filter(r=>!r.shopid).length,
+      shownInList:cardsNow.length,learnedBatchFormat:template?template.keys:null,
+      lastList:lastList?{limit:lastList.limit,totalCount:lastList.totalCount,size:lastList.size}:null,
+      batches:diag.batches,errors:diag.errors,message};
+    const text=JSON.stringify(info,null,2);
+    try{await navigator.clipboard.writeText(text);}
+    catch{const t=document.createElement('textarea');t.value=text;root.append(t);t.select();document.execCommand('copy');t.remove();}
+    toast('已複製診斷資訊，可以貼給我們');
   }
 
   function mount(){
@@ -156,6 +307,10 @@
       .update{display:flex;align-items:center;gap:10px;margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);color:#1d4fd7;font-size:13px;font-weight:600;text-decoration:none}
       .update span{flex:1}.update b{padding:4px 10px;border-radius:7px;background:var(--accent);color:#fff;font-size:12px}
       .update:hover b{background:#1d4fd7}
+      .progress{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin:2px 0 10px}
+      .progress i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .4s}
+      .btn.danger{color:var(--bad)}.btn.danger.armed{background:#fef2f2;border-color:#fecaca}
+      #linkStatus{margin:0 0 10px;font-size:12.5px;color:var(--text2)}#linkStatus:empty{display:none}
       .updated{margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:#ecfdf3;color:#15803d;font-size:13px;font-weight:600}
       #problem:not(:empty){margin:0 16px 10px;padding:9px 12px;border-radius:10px;background:#fef2f2;color:var(--bad);font-size:13px}
       .stats{display:grid;grid-template-columns:repeat(4,1fr);margin:0 16px;border:1px solid var(--line);border-radius:12px}
@@ -241,6 +396,7 @@
       </header>
       <a id="update" class="update" hidden target="_blank" rel="noopener"><span id="updateText"></span><b>更新</b></a>
       <p id="updated" class="updated" role="status" hidden></p>
+      <p id="note" class="updated" role="status" hidden></p>
       <div id="problem" role="alert"></div>
       <div id="stats" class="stats">
         <div><b id="stSel">0</b><span>已勾選 / 100</span></div>
@@ -258,6 +414,7 @@
             <div class="row2"><button id="reset" class="btn ghost">重設</button><button class="btn primary" id="saveRule">套用篩選</button></div>
           </div>
           <p id="result" class="note"></p>
+          <button id="addAll" class="btn block"></button>
           <div class="card">
             <label class="switch"><input id="autoCollect" type="checkbox" checked><span class="track"></span>自動載入到最後一頁</label>
             <p id="pageStatus"></p>
@@ -268,9 +425,16 @@
           <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="find" placeholder="搜尋商品、編號或商店" aria-label="搜尋暫存"></label>
           <div id="listBody"></div>
           <footer class="pager"><button id="prev" class="btn">上一頁</button><small id="page"></small><button id="next" class="btn">下一頁</button></footer>
+          <button id="clearAll" class="btn ghost danger block">清空暫存</button>
         </article>
         <article id="export" hidden>
           <p id="summary" class="note" role="status"></p>
+          <div class="card">
+            <div class="card-h"><h3>推廣連結</h3><small id="linkCount"></small></div>
+            <div class="progress"><i id="linkBar"></i></div>
+            <p id="linkStatus" class="muted"></p>
+            <button id="getLinks" class="btn primary block"></button>
+          </div>
           <label class="field">匯出格式<select id="mode"><option value="official">蝦皮官方版（9 欄）</option><option value="full">明細版（12 欄）</option></select></label>
           <details id="subBox" class="card"><summary>Sub_id（選填）</summary>
             <div id="subFields"></div>
@@ -284,6 +448,7 @@
       <footer class="foot" id="exportFoot" hidden>
         <button id="save" class="btn primary lg block" disabled>下載 CSV</button>
         <button id="import" class="btn block">匯入官方 CSV</button><input id="file" type="file" accept=".csv,text/csv" hidden>
+        <button id="diag" class="btn ghost block" style="height:30px;font-size:12px">複製診斷資訊</button>
       </footer>
     </section>
     <button id="pill" class="pill" aria-expanded="false"><span class="logo">AP</span><b id="pillLabel">選品助手</b><span id="pillMeta"></span><i id="pillDot" hidden></i></button>
@@ -353,6 +518,11 @@
       load(()=>{if(f.size>5000000)throw Error('檔案過大。');return f.text();},new Map([...saved,...cache,...marked]));
     };
     $('save').onclick=download;
+    $('addAll').onclick=addAll;
+    $('getLinks').onclick=getAllLinks;
+    $('clearAll').onclick=clearSaved;
+    $('diag').onclick=copyDiag;
+    chrome.storage.local.get('picker-last-export').then(r=>{lastExport=r['picker-last-export']||0;render(true);}).catch(()=>{});
     document.body.append(panel);
     pages=PickerPages({root,onList,readCards,getCards:()=>cardsNow,initial:lastList});
     $('openGrid').onclick=()=>{
@@ -457,6 +627,8 @@
     const stamp=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,19).replace(/\D/g,'');
     a.download='蝦皮選品_'+($('mode').value==='full'?'明細版':'蝦皮官方版')+'_'+data.length+'筆_'+stamp+'.csv';
     a.href=url;root.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    lastExport=Date.now();chrome.storage.local.set({'picker-last-export':lastExport}).catch(()=>{});
+    message='已匯出 '+data.length+' 件。不需要了可以到「暫存清單」清空。';render(true);
   }
   function drawExport(){
     const data=exportRows(),count=data.length,links=data.filter(r=>!r.short).length;
@@ -471,7 +643,18 @@
       if(noSold)warn.push(noSold+' 件缺少月銷數量，月銷量和估算金額留空。');
     }
     $('warn').textContent=warn.join(' ');
-    $('save').disabled=!count||busy;$('import').disabled=busy;
+    $('save').disabled=!count||busy||!!linking;$('import').disabled=busy||!!linking;
+    const linked=count-links;
+    $('linkCount').textContent='已配對 '+linked+' / '+count;
+    $('linkBar').style.width=(count?Math.round(linked/count*100):0)+'%';
+    const gl=$('getLinks');
+    if(linking){
+      gl.textContent='停止（第 '+linking.batch+' 批，完成 '+linking.done+' / '+linking.total+'）';gl.disabled=false;
+      $('linkStatus').textContent=linking.note||(template?'用已學到的格式分批取得，每批最多 100 件…':'第一批用蝦皮頁面取得，之後會自動接續…');
+    }else{
+      gl.textContent=links?'自動取得全部推廣連結（'+links+' 件）':'全部都有推廣連結了';gl.disabled=!links||busy;
+      $('linkStatus').textContent=links&&count>100?'超過 100 件也沒關係，外掛會自動分批。':'';
+    }
   }
   function render(force=false){
     if(!$)return;
@@ -495,6 +678,10 @@
       const yes=section===b.dataset.tab;b.classList.toggle('active',yes);$(b.dataset.tab).hidden=!yes;
     }
     $('result').textContent='本頁符合 '+matches+' / '+cardsNow.length+' 件'+(active?'，已套用條件':'');
+    $('addAll').textContent='把符合的 '+matches+' 件全部加入暫存';$('addAll').disabled=!matches;
+    const armed=clearArmed>Date.now(),cl=$('clearAll');
+    cl.classList.toggle('armed',armed);cl.disabled=!total||!!linking;
+    cl.textContent=armed?'確定清空 '+total+' 件？'+(unexported()?'有些還沒匯出':'再按一次'):'清空暫存';
     $('exportFoot').hidden=section!=='export';
     for(const b of root.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(section===b.dataset.tab));
     if(section==='list')drawList();

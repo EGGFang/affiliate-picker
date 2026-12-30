@@ -50,7 +50,7 @@ const PickerCSV = (() => {
   }
   function normalize(r,keyword) {
     const price=numeric(r.price);
-    return {id:r.id,keyword,price:price==null?null:price/100000,image:image(r.image),
+    return {id:r.id,shopid:r.shopid||undefined,keyword,price:price==null?null:price/100000,image:image(r.image),
       name:r.name,rate:r.rate,shop:r.shop,product:r.product,total:numeric(r.total),sold:numeric(r.sold)};
   }
   const multiply = (a,b) => a==null || b==null ? null : Math.round(a*b*1e5)/1e5;
@@ -80,14 +80,17 @@ const PickerCSV = (() => {
     }
     return '\uFEFF'+rows.map(row=>row.map(safe).join(',')).join('\r\n')+'\r\n';
   }
-  function validURL(raw) {
+  // Shopee may answer with a relative address ("/api/v3/...") or an absolute one.
+  // Resolve against the affiliate site and accept only its own CSV downloads.
+  function resolveURL(raw) {
     try {
-      const u=new URL(raw);
-      return u.origin==='https://affiliate.shopee.tw' && !u.username && !u.password &&
-        /^\/api\/v3\/offer\/csv\/[a-z0-9_-]+\/affiliate_batch_get_offer_link\/[^/]+\.csv$/i.test(u.pathname)
-        && !/%2f|%5c/i.test(u.pathname);
-    } catch {return false;}
+      const u=new URL(String(raw||''),'https://affiliate.shopee.tw/');
+      const ok=u.origin==='https://affiliate.shopee.tw' && !u.username && !u.password &&
+        /^\/api\/v\d+\/offer\/csv\/[^?#]+\.csv$/i.test(u.pathname) && !/%2f|%5c|\.\./i.test(u.pathname);
+      return ok ? u.href : null;
+    } catch {return null;}
   }
-  return {parse,official,units,image,normalize,join,table,encode,validURL};
+  const validURL=raw=>!!resolveURL(raw);
+  return {parse,official,units,image,normalize,join,table,encode,validURL,resolveURL};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports=PickerCSV;
