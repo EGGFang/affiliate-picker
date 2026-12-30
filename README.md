@@ -1,114 +1,120 @@
 <p align="center"><img src="icons/icon-128.png" width="88" alt=""></p>
-<h1 align="center">分潤選品助手 · Affiliate Picker</h1>
-<p align="center">在蝦皮分潤後台篩商品、存清單，超過 100 件也能自動取得推廣連結，最後匯出成 CSV。</p>
+<h1 align="center">Affiliate Picker · 分潤選品助手</h1>
+<p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a></p>
+
+<p align="center">Filter products in the Shopee Taiwan affiliate dashboard, keep a shortlist, get promo links for any number of items and export it all as CSV.</p>
 
 <p align="center">
-  <a href="https://github.com/EGGFang/affiliate-picker/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/EGGFang/affiliate-picker?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=2563eb"></a>
-  <a href="https://flozium.com/zh-tw/extensions/affiliate-picker"><img alt="flozium.com" src="https://img.shields.io/badge/%E4%B8%8B%E8%BC%89-flozium.com-0f1115"></a>
+  <a href="https://github.com/EGGFang/affiliate-picker/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/EGGFang/affiliate-picker?label=release&color=2563eb"></a>
+  <a href="https://flozium.com/en/extensions/affiliate-picker"><img alt="flozium.com" src="https://img.shields.io/badge/download-flozium.com-0f1115"></a>
   <img alt="Chrome · Edge · Brave · Firefox" src="https://img.shields.io/badge/Chrome%20%C2%B7%20Edge%20%C2%B7%20Brave%20%C2%B7%20Firefox-supported-16a34a">
+  <img alt="Interface: Traditional Chinese" src="https://img.shields.io/badge/interface-Traditional%20Chinese-858b96">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/github/license/EGGFang/affiliate-picker?color=858b96"></a>
 </p>
 
 <p align="center">
-  <a href="https://flozium.com/zh-tw/extensions/affiliate-picker"><b>官方網站與下載</b></a> ·
-  <a href="https://flozium.com/zh-tw/install">安裝教學</a> ·
-  <a href="https://flozium.com/zh-tw/extensions/affiliate-picker#video">1 分鐘示範影片</a> ·
-  <a href="https://flozium.com/en/extensions/affiliate-picker">English</a> ·
-  <a href="CHANGELOG.md">更新紀錄</a>
+  <a href="https://flozium.com/en/extensions/affiliate-picker"><b>Website and download</b></a> ·
+  <a href="https://flozium.com/en/install">Install guide</a> ·
+  <a href="https://flozium.com/en/extensions/affiliate-picker#video">1-minute demo</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-<p align="center"><img src="docs/shot-1-filter.png" alt="商品篩選面板" width="860"></p>
+<p align="center"><img src="docs/shot-1-filter.png" alt="Product filter panel" width="860"></p>
 
-## 能做什麼
+> **Interface language:** the panel is in Traditional Chinese, the same language as the Shopee Taiwan dashboard it runs on. The toolbar popup is in English and Traditional Chinese and follows your browser language.
 
-打開蝦皮分潤後台的「商品推廣」頁，左邊會多一個面板：
+## What it does
 
-- 搜尋結果會自己往下翻頁，最後全部接在同一頁
-- 用價格、分潤率、分潤額、已售數量、月銷量過濾，不符合的先藏起來
-- 一鍵把符合的商品全部加入暫存，不用一件一件勾；勾蝦皮原本的方塊也會記下來
-- 「自動取得全部推廣連結」：超過 100 件也沒關係，會自己分批，每批 100 件
-- 批量取得後，短連結會自動對回每個商品；Sub_id 先填好會自動帶進去
-- 匯出蝦皮官方格式（9 欄）或明細版（12 欄），匯出後可以一鍵清空暫存
-- 用一行指令安裝的話，之後的新版會自己裝好
+Open the *product offer* page (商品推廣) of the Shopee Taiwan affiliate dashboard and a panel appears on the left:
 
-| 暫存清單 | 匯出 CSV | 新版本 |
+- Keeps loading the next result page by itself, so every result ends up in one list
+- Filter by price, commission rate, commission amount, total sold and monthly sales; products that don't qualify are hidden
+- Add every matching product to your shortlist in one click, or tick Shopee's own checkboxes and they're remembered too
+- "Get all promo links" (自動取得全部推廣連結) works past Shopee's 100-item limit by running batches of 100 for you
+- After Shopee returns the batch links, each short link is matched back to its product; Sub_id 1–5 are filled in for you
+- Export in Shopee's 9-column format or a 12-column version with more detail, then clear the shortlist in one click
+- Installed with the one-line command, new versions install themselves
+
+| Shortlist | CSV export | New version |
 | --- | --- | --- |
 | ![](docs/shot-2-list.png) | ![](docs/shot-3-export.png) | ![](docs/shot-4-update.png) |
 
-## 安裝
+## Install
 
-**Windows（Chrome、Edge、Brave）建議用一行指令安裝，之後會自動更新。** 打開 PowerShell（按 Win + X →「終端機」）貼上：
-
-```powershell
-irm https://flozium.com/install/affiliate-picker.ps1 | iex
-```
-
-它會把擴充功能放到 `%LOCALAPPDATA%\Flozium`、裝好自動更新小幫手、打開擴充功能頁並複製資料夾路徑。你只要打開「開發人員模式」、按「載入未封裝項目」、貼上路徑，這一次就好。不需要系統管理員權限。
-
-要移除自動更新小幫手和資料夾：
+**On Windows (Chrome, Edge, Brave) the one-line install is recommended, because it updates itself afterwards.** Open PowerShell (Win + X → Terminal) and paste:
 
 ```powershell
-irm https://flozium.com/install/uninstall.ps1 | iex
+irm "https://flozium.com/install/affiliate-picker.ps1?lang=en" | iex
 ```
 
-也可以手動下載，到 [flozium.com](https://flozium.com/zh-tw/extensions/affiliate-picker) 選瀏覽器，或到 [Releases](../../releases)：
+It puts the extension in `%LOCALAPPDATA%\Flozium`, installs the auto-update helper, opens the extensions page and copies the folder path. You only switch on Developer mode, click "Load unpacked" and paste the path, once. No administrator rights needed.
 
-| 瀏覽器 | 檔案 | 安裝方式 |
+To remove the auto-update helper and the folder:
+
+```powershell
+irm "https://flozium.com/install/uninstall.ps1?lang=en" | iex
+```
+
+You can also download it yourself: pick your browser on [flozium.com](https://flozium.com/en/extensions/affiliate-picker), or use [Releases](../../releases):
+
+| Browser | File | How to install |
 | --- | --- | --- |
-| Chrome 111+、Edge、Brave、Opera、Arc | `affiliate-picker-chromium-x.y.z.zip` | 解壓縮 → 擴充功能頁開啟「開發人員模式」→「載入未封裝項目」 |
-| Firefox 128+ | `affiliate-picker-firefox-x.y.z.zip`（或簽署版 `.xpi`） | `about:debugging#/runtime/this-firefox` →「載入暫時性附加元件」 |
+| Chrome 111+, Edge, Brave, Opera, Arc | `affiliate-picker-chromium-x.y.z.zip` | Unzip → extensions page → switch on Developer mode → "Load unpacked" |
+| Firefox 128+ | `affiliate-picker-firefox-x.y.z.zip` (or the signed `.xpi`) | `about:debugging#/runtime/this-firefox` → "Load Temporary Add-on" |
 
-手動安裝的版本不會自動更新，有新版時面板和工具列圖示會提醒你。完整圖文教學：<https://flozium.com/zh-tw/install>
+A manual install doesn't update itself; the panel and the toolbar icon tell you when a new version is out. Step-by-step guide with pictures: <https://flozium.com/en/install>
 
-## 自動更新怎麼運作
+## How automatic updates work
 
-1. 插件在瀏覽器啟動時、之後每 6 小時，向 `flozium.com/api/extensions/affiliate-picker/latest.json` 問最新版本號。
-2. 有新版就交給自動更新小幫手。小幫手只從這個 repo 的 [Releases](../../releases) 下載，確認 RSA 簽章正確（公鑰在 [`signing/`](signing/)）、版本號更高、擴充功能 ID 相同之後才替換檔案。
-3. 插件重新載入成新版。如果你正開著蝦皮分潤後台，不會打斷你：面板會顯示「新版本已經下載好了」，按「立即套用」或之後關掉那一頁再換。
+1. When the browser starts and every 6 hours after that, the extension asks `flozium.com/api/extensions/affiliate-picker/latest.json` for the newest version number.
+2. If there's a newer one, it hands over to the auto-update helper. The helper only downloads from this repo's [Releases](../../releases), and replaces the files only after checking the RSA signature (public key in [`signing/`](signing/)), that the version is higher and that the extension ID matches.
+3. The extension reloads as the new version. If you have the affiliate dashboard open, it won't interrupt you: the panel says the new version is ready, and you click "apply now" (立即套用) or let it switch after you close that page.
 
-簽章私鑰只存在 GitHub Actions 的 Secrets，所以就算網站被入侵，也推不出未經簽章的更新。
+The signing key only exists in this repo's GitHub Actions secrets, so even a compromised website can't push an unsigned update.
 
-## 資料存在哪
+## Where your data goes
 
-清單、篩選條件和對好的連結都存在瀏覽器的 `chrome.storage.local`，不用註冊帳號，也沒有任何追蹤程式。唯一會連到我們的，是檢查版本號。詳見 [隱私權政策](https://flozium.com/zh-tw/privacy)。
+Your shortlist, filters and matched links are stored in the browser's `chrome.storage.local`. There's no account and no tracking. The only request to us is the version check. See the [privacy policy](https://flozium.com/en/privacy).
 
-| 權限 | 用途 |
+| Permission | Used for |
 | --- | --- |
-| `storage` | 存你的清單、篩選條件和推廣連結 |
-| `alarms` | 每隔幾小時檢查新版 |
-| `nativeMessaging` | 呼叫自動更新小幫手（只有用一行指令安裝才會有；Firefox 版沒有這個權限） |
-| `affiliate.shopee.tw/offer/*` | 只在蝦皮分潤後台的商品推廣頁執行 |
+| `storage` | Keeps your shortlist, filters and promo links |
+| `alarms` | Checks for a new version every few hours |
+| `nativeMessaging` | Talks to the auto-update helper (only used with the one-line install; the Firefox build doesn't have it) |
+| `affiliate.shopee.tw/offer/*` | Runs only on the product offer pages of the Shopee affiliate dashboard |
 
-## 開發
+## Development
 
-這個資料夾本身就是 Chromium 版擴充功能，可直接「載入未封裝項目」。
+This folder is the Chromium build as-is, so you can "Load unpacked" it directly.
 
 ```bash
-python build.py      # 產生 dist/affiliate-picker-chromium-<v>.zip 與 dist/affiliate-picker-firefox-<v>.zip
+python build.py      # builds dist/affiliate-picker-chromium-<v>.zip and dist/affiliate-picker-firefox-<v>.zip
 ```
 
-Firefox 版由 `build.py` 改寫 manifest（以 `background.scripts` 取代 service worker、拿掉 Chrome 專用的 `key` 與 `nativeMessaging`，並加上 gecko id 和更新清單網址）。
+`build.py` rewrites the manifest for Firefox: `background.scripts` instead of a service worker, no Chrome-only `key` or `nativeMessaging`, plus the gecko ID and update manifest URL.
 
-### 發布新版本
+Interface text lives in `_locales/en` and `_locales/zh_TW` (toolbar popup and extension name) and in `panel.js` (the panel, Traditional Chinese only).
 
-1. 修改 `manifest.json` 的 `version`，並在 `CHANGELOG.md` 新增 `## vX.Y.Z` 段落
+### Releasing a new version
+
+1. Bump `version` in `manifest.json` and add a `## vX.Y.Z` section to `CHANGELOG.md`
 2. `git tag vX.Y.Z && git push origin main vX.Y.Z`
-3. GitHub Actions 會建置、簽章並建立 Release；flozium.com 在 15 分鐘內讀到新版，用一行指令安裝的使用者會自動更新，其他人會看到更新提醒
+3. GitHub Actions builds, signs and publishes the Release. flozium.com picks it up within 15 minutes; one-line installs update themselves and everyone else sees an update notice
 
-（選用）在 repo 的 Secrets 設定 `AMO_JWT_ISSUER`、`AMO_JWT_SECRET`（[Firefox 附加元件 API 金鑰](https://addons.mozilla.org/developers/addon/api/key/)），Release 會額外附上可永久安裝、會自動更新的簽署版 `.xpi`。
+(Optional) Set `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` ([Firefox add-on API keys](https://addons.mozilla.org/developers/addon/api/key/)) in the repo secrets and each Release also gets a signed `.xpi` that installs permanently and updates itself.
 
-## 相關連結
+## Links
 
-- 官方網站與下載：<https://flozium.com/zh-tw/extensions/affiliate-picker>
-- 安裝教學：<https://flozium.com/zh-tw/install>
-- 想要其他網站的擴充功能？到 [許願池](https://flozium.com/zh-tw/wishes) 許願
-- 隱私權政策：<https://flozium.com/zh-tw/privacy> · 免責聲明：<https://flozium.com/zh-tw/disclaimer>
-- 回報問題：[GitHub Issues](../../issues) 或 [service@flozium.com](mailto:service@flozium.com)
+- Website and download: <https://flozium.com/en/extensions/affiliate-picker>
+- Install guide: <https://flozium.com/en/install>
+- Want an extension for another site? Make a wish at the [wishing well](https://flozium.com/en/wishes)
+- Privacy policy: <https://flozium.com/en/privacy> · Disclaimer: <https://flozium.com/en/disclaimer>
+- Report a problem: [GitHub Issues](../../issues) or [service@flozium.com](mailto:service@flozium.com)
 
-## 免責聲明
+## Disclaimer
 
-這是我們自己做的工具，跟蝦皮官方沒有關係。畫面上和匯出的數字只是參考，實際以蝦皮後台為準。
+This is an independent tool and has nothing to do with Shopee. Shopee is a trademark of its owner. The numbers shown and exported are for reference only; the Shopee dashboard is the source of truth.
 
-## 授權
+## License
 
 [MIT](LICENSE) © Flozium
